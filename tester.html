@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <title>API Tester (Smart)</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; padding: 20px; max-width: 900px; margin: 0 auto; background-color: #f4f4f9; }
+        h1 { text-align: center; color: #333; }
+        .container { display: flex; gap: 20px; justify-content: center; flex-wrap: wrap; }
+        .box { border: 1px solid #ddd; padding: 20px; border-radius: 8px; background: white; width: 300px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .box h3 { margin-top: 0; border-bottom: 2px solid #eee; padding-bottom: 10px; }
+
+        input, select { width: 100%; padding: 8px; margin: 5px 0 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
+        button { width: 100%; padding: 10px; border: none; border-radius: 4px; color: white; cursor: pointer; font-size: 14px; transition: background 0.3s; margin-bottom: 5px;}
+        button:hover { opacity: 0.9; }
+
+        .btn-green { background-color: #28a745; }
+        .btn-blue { background-color: #007bff; }
+        .btn-red { background-color: #dc3545; }
+        .btn-gray { background-color: #6c757d; }
+
+        #output { margin-top: 20px; padding: 20px; background: white; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); min-height: 100px; overflow-x: auto; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+        tr:hover { background-color: #ddd; }
+        .json-raw { background: #333; color: #0f0; padding: 10px; font-family: monospace; border-radius: 5px; }
+
+        .action-group { border: 1px dashed #ccc; padding: 10px; margin-bottom: 15px; border-radius: 5px; background: #fafafa; }
+        .action-group strong { display: block; margin-bottom: 5px; color: #555; }
+    </style>
+</head>
+<body>
+
+<h1>🛠 Панель керування IT (Tester v2.0)</h1>
+
+<div class="container">
+    <div class="box">
+        <h3 style="color: #28a745;">1. Вхід</h3>
+        <input type="text" id="login_user" placeholder="Логін" value="admin">
+        <input type="password" id="login_pass" placeholder="Пароль" value="admin123">
+        <button class="btn-green" onclick="login()">Увійти</button>
+        <button class="btn-gray" onclick="logout()">Вийти</button>
+    </div>
+
+    <div class="box">
+        <h3 style="color: #007bff;">2. Дані</h3>
+        <button class="btn-blue" onclick="getRequest('api_assets.php')">🖥 Список техніки</button>
+        <button class="btn-blue" onclick="getRequest('api_get_tickets.php')">🎫 Список заявок</button>
+        <button class="btn-gray" onclick="getRequest('index.php')">ℹ️ Статус сервера</button>
+    </div>
+
+    <div class="box">
+        <h3 style="color: #dc3545;">3. Дії (POST)</h3>
+
+        <div class="action-group">
+            <strong>Створення заявки:</strong>
+            <input type="number" id="ticket_asset_id" placeholder="ID техніки (напр. 5)">
+            <input type="text" id="ticket_desc" placeholder="Опис проблеми" value="Не працює принтер">
+            <button class="btn-green" onclick="createTicket()">➕ Створити</button>
+        </div>
+
+        <div class="action-group">
+            <strong>Видалення:</strong>
+            <input type="number" id="del_id" placeholder="ID техніки">
+            <button class="btn-red" onclick="deleteAsset()">🗑 Видалити техніку</button>
+        </div>
+    </div>
+</div>
+
+<div id="output">
+    <p style="color: #888; text-align: center;">Тут з'явиться результат...</p>
+</div>
+
+<script>
+    function renderResponse(data) {
+        const output = document.getElementById('output');
+        output.innerHTML = "";
+
+        if (Array.isArray(data) && data.length > 0) {
+            let table = '<table><thead><tr>';
+            for (let key in data[0]) {
+                table += `<th>${key.toUpperCase()}</th>`;
+            }
+            table += '</tr></thead><tbody>';
+            data.forEach(item => {
+                table += '<tr>';
+                for (let key in item) {
+                    table += `<td>${item[key]}</td>`;
+                }
+                table += '</tr>';
+            });
+            table += '</tbody></table>';
+            output.innerHTML = table;
+        } else {
+            const isError = data.error || (data.message && (data.message.includes('не') || data.message.includes('fail')));
+            const color = isError ? 'red' : 'green';
+            const text = JSON.stringify(data, null, 2);
+            output.innerHTML = `<h2 style="color:${color}">${data.message || data.error || 'Відповідь:'}</h2><pre class="json-raw">${text}</pre>`;
+        }
+    }
+
+    async function sendPost(url, data) {
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(data)
+            });
+            const json = await res.json();
+            renderResponse(json);
+        } catch (e) {
+            document.getElementById('output').innerHTML = `<h3 style="color:red">Помилка з'єднання: ${e.message}</h3>`;
+        }
+    }
+
+    async function getRequest(url) {
+        try {
+            const res = await fetch(url);
+            const json = await res.json();
+            renderResponse(json);
+        } catch (e) {
+            document.getElementById('output').innerHTML = `<h3 style="color:red">Помилка: ${e.message}</h3>`;
+        }
+    }
+
+    function login() {
+        const u = document.getElementById('login_user').value;
+        const p = document.getElementById('login_pass').value;
+        sendPost('api_login.php', { username: u, password: p });
+    }
+
+    function logout() { getRequest('api_logout.php'); }
+
+    function createTicket() {
+        // 1. Беремо дані з полів вводу
+        const assetId = document.getElementById('ticket_asset_id').value;
+        const desc = document.getElementById('ticket_desc').value;
+
+        // 2. Перевіряємо, чи вони не порожні
+        if (!assetId || !desc) {
+            alert("Будь ласка, вкажіть ID техніки та опис проблеми!");
+            return;
+        }
+
+        // 3. Відправляємо на сервер
+        sendPost('api_create_ticket.php', {
+            asset_id: assetId,
+            problem_description: desc
+            // applicant_name і phone більше не потрібні, сервер бере user_id з сесії
+        });
+    }
+
+    function deleteAsset() {
+        const id = document.getElementById('del_id').value;
+        if(!id) return alert('Введіть ID!');
+        sendPost('api_delete_asset.php', { id: id });
+    }
+</script>
+
+</body>
+</html>
