@@ -1,12 +1,9 @@
 <?php
 // api_logout.php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-
 session_start();
 session_unset();
-session_destroy();
+session_destroy(); // Знищуємо сесію
 
-http_response_code(200);
-echo json_encode(["message" => "Ви успішно вийшли з системи"]);
-?>
+header("Content-Type: application/json");
+echo json_encode(["message" => "Ви успішно вийшли"]);
+?>*

@@ -1,41 +1,37 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-header("Access-Control-Allow-Methods: POST");
+// api_change_role.php
+require 'db.php';
+header('Content-Type: application/json');
+session_start(); // Обов'язково стартуємо сесію
 
-require_once 'db.php';
-session_start();
-
-// 1. СУВОРИЙ ЗАХИСТ: Тільки Адмін!
+// 1. ДІАГНОСТИКА І ЗАХИСТ
+// Перевіряємо, чи юзер залогінений і чи він Адмін
+// Важливо: у базі роль має бути записана саме як 'Admin' (з великої літери, якщо так було при створенні)
 if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'Admin') {
     http_response_code(403);
-    echo json_encode(["message" => "Доступ заборонено. Тільки для Адміністраторів."]);
+    echo json_encode([
+        'error' => 'Доступ заборонено. Тільки для Адміністраторів.',
+        'debug_role' => $_SESSION['role'] ?? 'Не визначено' // Це покаже в консолі, ким тебе бачить сервер
+    ]);
     exit;
 }
 
-$data = json_decode(file_get_contents("php://input"));
+// 2. ОТРИМАННЯ ДАНИХ
+$data = json_decode(file_get_contents('php://input'), true);
 
-// Потрібно знати ID користувача і ID нової ролі (1=Admin, 2=Operator, 3=Guest)
-if (!empty($data->user_id) && !empty($data->new_role_id)) {
-    try {
-        // Оновлюємо роль
-        $stmt = $pdo->prepare("UPDATE users SET role_id = :role_id WHERE id = :id");
-        $stmt->bindParam(":role_id", $data->new_role_id);
-        $stmt->bindParam(":id", $data->user_id);
+if (!isset($data['user_id']) || !isset($data['new_role_id'])) {
+    echo json_encode(['error' => 'Не вистачає даних для зміни ролі']);
+    exit;
+}
 
-        if ($stmt->execute()) {
-            http_response_code(200);
-            echo json_encode(["message" => "Роль користувача успішно змінено."]);
-        } else {
-            http_response_code(503);
-            echo json_encode(["message" => "Не вдалося змінити роль."]);
-        }
-    } catch (PDOException $e) {
-        http_response_code(500);
-        echo json_encode(["error" => $e->getMessage()]);
-    }
-} else {
-    http_response_code(400);
-    echo json_encode(["message" => "Вкажіть user_id та new_role_id."]);
+try {
+    // 3. ЗМІНА РОЛІ В БАЗІ
+    $stmt = $pdo->prepare("UPDATE users SET role_id = ? WHERE id = ?");
+    $stmt->execute([$data['new_role_id'], $data['user_id']]);
+
+    echo json_encode(['message' => 'Роль успішно змінено!']);
+} catch (PDOException $e) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Помилка бази: ' . $e->getMessage()]);
 }
 ?>

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IT Support - Адмін Панель</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f4f4f9; margin: 0; padding-bottom: 50px; }
+
+        /* ВЕРХНЯ ПАНЕЛЬ (HEADER) */
+        .top-bar {
+            background-color: #343a40;
+            color: white;
+            padding: 15px 20px;
+            display: flex;
+            justify-content: space-between; /* Розкід по краях */
+            align-items: center;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        .top-bar h2 { margin: 0; font-size: 20px; }
+
+        .user-controls {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .user-role { font-weight: bold; color: #ffc107; }
+
+        /* КНОПКА ВИХОДУ */
+        .btn-logout {
+            background-color: #dc3545;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+        .btn-logout:hover { background-color: #c82333; }
+
+        /* Основний контент */
+        .container { max-width: 1200px; margin: 20px auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+
+        /* Таби (Вкладки) */
+        .tabs { display: flex; margin-bottom: 20px; border-bottom: 2px solid #ddd; }
+        .tab-btn { padding: 10px 20px; border: none; background: none; cursor: pointer; font-size: 16px; font-weight: bold; color: #555; }
+        .tab-btn.active { border-bottom: 3px solid #007bff; color: #007bff; }
+        .tab-btn:hover { color: #007bff; }
+
+        /* Таблиці */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border: 1px solid #ddd; padding: 10px; text-align: left; }
+        th { background-color: #007bff; color: white; }
+        tr:nth-child(even) { background-color: #f2f2f2; }
+
+        /* Статуси */
+        .status-new { color: green; font-weight: bold; }
+        .status-progress { color: orange; font-weight: bold; }
+        .status-done { color: gray; text-decoration: line-through; }
+
+        .content-section { display: none; }
+        .content-section.active { display: block; }
+
+        /* Кнопки дій */
+        .action-btn { cursor: pointer; padding: 5px 10px; border: none; border-radius: 3px; color: white; margin-right: 5px;}
+        .btn-blue { background-color: #17a2b8; }
+        .btn-green { background-color: #28a745; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <h2>💻 IT Support Admin</h2>
+    <div class="user-controls">
+        <span>Ви увійшли як: <span id="display-role" class="user-role">Завантаження...</span></span>
+        <button class="btn-logout" onclick="logout()">🚪 Вийти</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="tabs">
+        <button class="tab-btn active" onclick="openTab('tickets')">📄 Всі Заявки</button>
+        <button class="tab-btn" onclick="openTab('users')">👥 Користувачі та Ролі</button>
+    </div>
+
+    <div id="tickets" class="content-section active">
+        <h3>Список заявок</h3>
+        <button onclick="loadTickets()" style="margin-bottom: 10px;">🔄 Оновити список</button>
+
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Клієнт</th>
+                <th>Проблема</th>
+                <th>Пристрій</th>
+                <th>Характеристики</th>
+                <th>Місце</th>
+                <th>Статус</th>
+                <th>Дії</th>
+            </tr>
+            </thead>
+            <tbody id="tickets-body">
+            </tbody>
+        </table>
+    </div>
+
+    <div id="users" class="content-section">
+        <h3>Керування ролями</h3>
+        <p>Тут ви можете призначити Адміна або Оператора.</p>
+        <button onclick="loadUsers()" style="margin-bottom: 10px;">🔄 Оновити користувачів</button>
+
+        <table>
+            <thead>
+            <tr>
+                <th>ID</th>
+                <th>Логін (Username)</th>
+                <th>Поточна Роль</th>
+                <th>Змінити Роль</th>
+            </tr>
+            </thead>
+            <tbody id="users-body">
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<script>
+    // --- 1. ПЕРЕВІРКА АВТОРИЗАЦІЇ ПРИ ЗАВАНТАЖЕННІ ---
+    async function checkAuth() {
+        try {
+            // Стукаємо в login.php, але оскільки це сторінка адміна,
+            // краще використати api_check_auth.php якщо він є,
+            // або просто подивитись, чи не викине api_get_tickets.php помилку 401.
+            // Для простоти, просто пробуємо отримати роль з api_check_auth.php
+            const res = await fetch('api_check_auth.php');
+            const data = await res.json();
+
+            if (data.is_logged_in) {
+                document.getElementById('display-role').innerText = data.role;
+            } else {
+                // Якщо не залогінені - викидаємо на логін
+                window.location.href = 'login.html';
+            }
+        } catch (e) {
+            console.log("Не вдалось перевірити авторизацію, можливо файл не створено.");
+            document.getElementById('display-role').innerText = "Admin (local)";
+        }
+    }
+
+    // --- 2. ФУНКЦІЯ ВИХОДУ (LOGOUT) ---
+    async function logout() {
+        if(confirm("Ви точно хочете вийти?")) {
+            // Викликаємо скрипт виходу
+            await fetch('api_logout.php');
+            // Переходимо на сторінку входу
+            window.location.href = 'login.html';
+        }
+    }
+
+    // --- 3. ПЕРЕМИКАННЯ ВКЛАДОК ---
+    function openTab(tabName) {
+        document.querySelectorAll('.content-section').forEach(sec => sec.classList.remove('active'));
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+
+        document.getElementById(tabName).classList.add('active');
+        event.target.classList.add('active'); // Підсвічуємо кнопку
+
+        if(tabName === 'tickets') loadTickets();
+        if(tabName === 'users') loadUsers();
+    }
+
+    // --- 4. ЗАВАНТАЖЕННЯ ЗАЯВОК ---
+    async function loadTickets() {
+        const res = await fetch('api_get_tickets.php');
+        const tickets = await res.json();
+        const tbody = document.getElementById('tickets-body');
+        tbody.innerHTML = '';
+
+        tickets.forEach(t => {
+            let statusClass = '';
+            if(t.status === 'New') statusClass = 'status-new';
+            else if(t.status === 'In_Progress') statusClass = 'status-progress';
+            else if(t.status === 'Done') statusClass = 'status-done';
+
+            const row = `
+                    <tr>
+                        <td>${t.id}</td>
+                        <td>${t.client_name}<br><small>${t.phone_number}</small></td>
+                        <td>${t.problem_description}</td>
+                        <td>${t.device_type} ${t.device_model}<br><small>Інв: ${t.inventory_number}</small></td>
+                        <td>${t.spec_processor}, ${t.spec_ram}GB</td>
+                        <td>${t.location_address}</td>
+                        <td class="${statusClass}">${t.status}</td>
+                        <td>
+                            <button class="action-btn btn-green" onclick="changeStatus(${t.id}, 'Done')">✔</button>
+                            <button class="action-btn btn-blue" onclick="changeStatus(${t.id}, 'In_Progress')">⏳</button>
+                        </td>
+                    </tr>
+                `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    // Зміна статусу заявки
+    async function changeStatus(id, newStatus) {
+        await fetch('api_update_ticket.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id, status: newStatus })
+        });
+        loadTickets();
+    }
+
+    // --- 5. ЗАВАНТАЖЕННЯ КОРИСТУВАЧІВ ---
+    async function loadUsers() {
+        const res = await fetch('api_get_users.php');
+        if(!res.ok) {
+            console.error("Помилка завантаження юзерів");
+            return;
+        }
+        const users = await res.json();
+        const tbody = document.getElementById('users-body');
+        tbody.innerHTML = '';
+
+        users.forEach(u => {
+            const row = `
+                    <tr>
+                        <td>${u.id}</td>
+                        <td><b>${u.username}</b></td>
+                        <td>${u.role_name}</td>
+                        <td>
+                            <button onclick="changeRole(${u.id}, 1)">Зробити Admin</button>
+                            <button onclick="changeRole(${u.id}, 2)">Зробити Operator</button>
+                        </td>
+                    </tr>
+                `;
+            tbody.innerHTML += row;
+        });
+    }
+
+    // Зміна ролі
+    async function changeRole(userId, roleId) {
+        const res = await fetch('api_change_role.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ user_id: userId, new_role_id: roleId })
+        });
+
+        const result = await res.json();
+        if(res.ok) {
+            alert("Роль змінено!");
+            loadUsers();
+        } else {
+            alert("Помилка: " + (result.error || result.message));
+        }
+    }
+
+    // Старт
+    checkAuth();
+    loadTickets();
+</script>
+</body>
+</html>

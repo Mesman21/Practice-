@@ -1,48 +1,43 @@
 <?php
-// api_login.php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-header("Access-Control-Allow-Methods: POST");
+// login.php
+require 'db.php';
+session_start();
 
-require_once 'db.php';
+// Отримуємо дані (з JSON або з форми)
+$inputJSON = json_decode(file_get_contents('php://input'), true);
+$username = $inputJSON['username'] ?? $_POST['username'] ?? '';
+$password = $inputJSON['password'] ?? $_POST['password'] ?? '';
 
-session_start(); // Стартуємо сесію
+if (empty($username) || empty($password)) {
+    http_response_code(400);
+    echo json_encode(['message' => 'Введіть логін і пароль']);
+    exit;
+}
 
-// Отримуємо JSON від фронтенду
-$data = json_decode(file_get_contents("php://input"));
-
-if (!empty($data->username) && !empty($data->password)) {
-    // Шукаємо користувача
+try {
+    // Шукаємо юзера (і його роль role_name)
     $stmt = $pdo->prepare("
         SELECT u.id, u.username, u.password_hash, r.role_name 
         FROM users u 
         JOIN roles r ON u.role_id = r.id 
         WHERE u.username = :username
     ");
-    $stmt->execute(['username' => $data->username]);
-    $user = $stmt->fetch();
+    $stmt->execute(['username' => $username]);
+    $user = $stmt->fetch(PDO::FETCH_ASSOC);
 
     // Перевіряємо пароль
-    if ($user && password_verify($data->password, $user['password_hash'])) {
-        // Записуємо в сесію
+    if ($user && password_verify($password, $user['password_hash'])) {
         $_SESSION['user_id'] = $user['id'];
         $_SESSION['role'] = $user['role_name'];
 
-        http_response_code(200);
-        echo json_encode([
-            "message" => "Вхід успішний",
-            "user" => [
-                "id" => $user['id'],
-                "username" => $user['username'],
-                "role" => $user['role_name']
-            ]
-        ]);
+        echo json_encode(['message' => 'Вхід успішний']);
     } else {
-        http_response_code(401); // Unauthorized
-        echo json_encode(["message" => "Невірний логін або пароль"]);
+        http_response_code(401);
+        echo json_encode(['message' => 'Невірний логін або пароль']);
     }
-} else {
-    http_response_code(400);
-    echo json_encode(["message" => "Вкажіть username та password"]);
+
+} catch (PDOException $e) {
+    http_response_code(500);
+    echo json_encode(['error' => 'Помилка бази даних']);
 }
 ?>
