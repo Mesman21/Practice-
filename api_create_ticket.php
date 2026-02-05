@@ -1,48 +1,68 @@
 <?php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
-header("Access-Control-Allow-Methods: POST");
+// api_create_ticket.php
+require 'db.php';
+header('Content-Type: application/json');
 
-require_once 'db.php';
-session_start();
+$input = json_decode(file_get_contents('php://input'), true);
 
-// 1. Перевіряємо, чи юзер залогінений
-if (!isset($_SESSION['user_id'])) {
-    http_response_code(401);
-    echo json_encode(["message" => "Ви не авторизовані. Увійдіть у систему."]);
+// Проста валідація
+if (empty($input['inventory_number']) || empty($input['device_model'])) {
+    echo json_encode(['error' => 'Заповніть модель та інвентарний номер']);
     exit;
 }
 
-$data = json_decode(file_get_contents("php://input"));
+try {
+    $pdo->beginTransaction();
 
-// Нам більше не треба applicant_name, ми беремо $_SESSION['user_id']
-if (!empty($data->asset_id) && !empty($data->problem_description)) {
-    try {
-        $sql = "INSERT INTO tickets (asset_id, user_id, phone, description, status, created_at)
-                VALUES (:asset_id, :user_id, :phone, :desc, 'New', NOW())";
+    // 1. СТВОРЮЄМО ЛОКАЦІЮ (Завжди створюємо нову точку, щоб історія була точною)
+    $stmt = $pdo->prepare("INSERT INTO locations (building, room, name) VALUES (:b, :r, 'Робоче місце')");
+    $stmt->execute([
+        ':b' => $input['building'] ?? 'Не вказано',
+        ':r' => $input['room'] ?? ''
+    ]);
+    $location_id = $pdo->lastInsertId();
 
-        $stmt = $pdo->prepare($sql);
+    // 2. СТВОРЮЄМО ТЕХНІКУ (ASSET)
+    // ТУТ ГОЛОВНА ЗМІНА: Ми просто робимо INSERT.
+    // Навіть якщо номер 202015 вже був 100 разів, ми створюємо 101-й запис.
+    // У кожного запису буде свій унікальний ID (1, 2, 3...), тому вони не переплутаються.
+    $stmt = $pdo->prepare("INSERT INTO assets (type, model, inventory_number, location_id) VALUES (:type, :model, :inv, :loc_id)");
+    $stmt->execute([
+        ':type'  => $input['type'] ?? 'Other',
+        ':model' => $input['device_model'],
+        ':inv'   => $input['inventory_number'], // Може повторюватись скільки завгодно
+        ':loc_id'=> $location_id
+    ]);
+    $asset_id = $pdo->lastInsertId();
 
-        $phone = !empty($data->phone) ? $data->phone : ''; // Телефон необов'язковий
-
-        $stmt->bindParam(":asset_id", $data->asset_id);
-        $stmt->bindParam(":user_id", $_SESSION['user_id']); // <--- БЕРЕМО З СЕСІЇ (АВТОМАТИЧНО)
-        $stmt->bindParam(":phone", $phone);
-        $stmt->bindParam(":desc", $data->problem_description);
-
-        if ($stmt->execute()) {
-            http_response_code(201);
-            echo json_encode(["message" => "Заявку створено від імені ID: " . $_SESSION['user_id']]);
-        } else {
-            http_response_code(503);
-            echo json_encode(["message" => "Не вдалося створити заявку."]);
-        }
-    } catch (PDOException $e) {
-        http_response_code(500);
-        echo json_encode(["error" => $e->getMessage()]);
+    // 3. ДОДАЄМО ДЕТАЛІ (CPU/RAM)
+    if (!empty($input['spec_processor']) || !empty($input['spec_ram'])) {
+        $stmt = $pdo->prepare("INSERT INTO asset_details (asset_id, processor, ram_size) VALUES (:aid, :cpu, :ram)");
+        $stmt->execute([
+            ':aid' => $asset_id,
+            ':cpu' => $input['spec_processor'] ?? '',
+            ':ram' => $input['spec_ram'] ?? ''
+        ]);
     }
-} else {
-    http_response_code(400);
-    echo json_encode(["message" => "Неповні дані. Потрібні: asset_id, problem_description"]);
+
+    // 4. СТВОРЮЄМО ЗАЯВКУ
+    // Прив'язуємось до щойно створеного $asset_id
+    $stmt = $pdo->prepare("INSERT INTO tickets (asset_id, client_name, phone_number, problem_description, status, user_id) VALUES (:aid, :client, :phone, :prob, 'New', NULL)");
+    $stmt->execute([
+        ':aid'    => $asset_id,
+        ':client' => $input['client_name'],
+        ':phone'  => $input['phone_number'],
+        ':prob'   => $input['problem_description']
+    ]);
+
+    $newTicketId = $pdo->lastInsertId();
+    $pdo->commit();
+
+    echo json_encode(['message' => 'Заявку створено!', 'ticket_id' => $newTicketId]);
+
+} catch (Exception $e) {
+    if ($pdo->inTransaction()) $pdo->rollBack();
+    http_response_code(500);
+    echo json_encode(['error' => 'Помилка: ' . $e->getMessage()]);
 }
 ?>

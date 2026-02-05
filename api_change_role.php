@@ -1,35 +1,40 @@
 <?php
 // api_change_role.php
 require 'db.php';
+session_start();
 header('Content-Type: application/json');
-session_start(); // Обов'язково стартуємо сесію
 
-// 1. ДІАГНОСТИКА І ЗАХИСТ
-// Перевіряємо, чи юзер залогінений і чи він Адмін
-// Важливо: у базі роль має бути записана саме як 'Admin' (з великої літери, якщо так було при створенні)
-if (!isset($_SESSION['user_id']) || $_SESSION['role'] !== 'Admin') {
+// Перевірка, чи це Адмін (безпека)
+if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'Admin') {
     http_response_code(403);
-    echo json_encode([
-        'error' => 'Доступ заборонено. Тільки для Адміністраторів.',
-        'debug_role' => $_SESSION['role'] ?? 'Не визначено' // Це покаже в консолі, ким тебе бачить сервер
-    ]);
+    echo json_encode(['error' => 'Тільки Адмін може міняти ролі!']);
     exit;
 }
 
-// 2. ОТРИМАННЯ ДАНИХ
-$data = json_decode(file_get_contents('php://input'), true);
+$input = json_decode(file_get_contents('php://input'), true);
 
-if (!isset($data['user_id']) || !isset($data['new_role_id'])) {
-    echo json_encode(['error' => 'Не вистачає даних для зміни ролі']);
+if (empty($input['user_id']) || empty($input['new_role_id'])) {
+    echo json_encode(['error' => 'Не передані дані']);
     exit;
 }
 
 try {
-    // 3. ЗМІНА РОЛІ В БАЗІ
-    $stmt = $pdo->prepare("UPDATE users SET role_id = ? WHERE id = ?");
-    $stmt->execute([$data['new_role_id'], $data['user_id']]);
+    // Не дозволяємо Адміну випадково розжалувати самого себе (захист від дурня)
+    if ($input['user_id'] == $_SESSION['user_id'] && $input['new_role_id'] != 1) {
+        echo json_encode(['error' => 'Ви не можете змінити роль самому собі!']);
+        exit;
+    }
+
+    // Оновлюємо роль
+    $sql = "UPDATE users SET role_id = :role WHERE id = :id";
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([
+        ':role' => $input['new_role_id'],
+        ':id'   => $input['user_id']
+    ]);
 
     echo json_encode(['message' => 'Роль успішно змінено!']);
+
 } catch (PDOException $e) {
     http_response_code(500);
     echo json_encode(['error' => 'Помилка бази: ' . $e->getMessage()]);
