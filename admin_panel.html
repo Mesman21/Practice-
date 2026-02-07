@@ -3,401 +3,381 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IT Support Admin</title>
+    <title>CRM Admin 2.0</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background-color: #f4f4f9; margin: 0; padding-bottom: 50px; }
+        body { font-family: 'Segoe UI', sans-serif; background: #f0f2f5; padding: 20px; color: #333; }
 
         /* ВЕРХНЯ ПАНЕЛЬ */
-        .top-bar { background-color: #343a40; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 5px rgba(0,0,0,0.2); }
-        .btn-logout { background-color: #dc3545; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; transition: 0.3s; }
-        .btn-logout:hover { background-color: #c82333; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; background: #2c3e50; color: white; padding: 15px 25px; border-radius: 12px; margin-bottom: 25px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        .top-bar h2 { margin: 0; font-size: 20px; display: flex; align-items: center; gap: 10px; }
 
-        /* НАВІГАЦІЯ */
-        .nav-tabs { display: flex; gap: 5px; margin-top: 20px; padding: 0 20px; max-width: 1400px; margin-left: auto; margin-right: auto; }
-        .nav-btn { background: #e9ecef; border: none; padding: 12px 25px; cursor: pointer; font-size: 15px; border-radius: 8px 8px 0 0; color: #555; font-weight: 600; transition: 0.2s; }
-        .nav-btn.active { background: #007bff; color: white; }
-        .nav-btn:hover:not(.active) { background: #dce0e5; }
+        /* ВКЛАДКИ */
+        .tabs { display: flex; gap: 10px; margin-bottom: 0; padding-left: 10px; }
+        .tab-btn { padding: 12px 25px; background: #dfe6e9; border: none; border-radius: 10px 10px 0 0; cursor: pointer; font-weight: 600; color: #636e72; transition: all 0.2s; }
+        .tab-btn:hover { background: #ced6e0; }
+        .tab-btn.active { background: #fff; color: #0984e3; box-shadow: 0 -2px 5px rgba(0,0,0,0.05); }
 
-        .container { max-width: 1400px; margin: 0 auto; padding: 0 20px 20px 20px; }
-
-        /* СЕКЦІЇ */
-        .section-box { background: white; padding: 25px; border-radius: 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.08); margin-bottom: 30px; }
-        .tab-content .section-box:first-child { border-top-left-radius: 0; }
-
-        h3 { margin-top: 0; color: #333; }
-        p { color: #666; margin-bottom: 15px; }
-
-        /* ТАБЛИЦЯ */
-        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
-        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; vertical-align: middle; }
-        th { background-color: #007bff; color: white; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; }
-        tr:nth-child(even) { background-color: #f8f9fa; }
-        tr:hover { background-color: #f1f1f1; }
-
-        /* ЕЛЕМЕНТИ КЕРУВАННЯ */
-        .btn-accept { background-color: #28a745; color: white; border: none; padding: 8px 16px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-        .btn-save { background-color: #17a2b8; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
-        .btn-save:hover { background-color: #138496; }
-
-        /* ЧЕРВОНА КНОПКА ВИДАЛЕННЯ */
-        .btn-delete { background-color: #dc3545; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; margin-left: 5px; }
-        .btn-delete:hover { background-color: #bd2130; }
-
-        .header-flex { display: flex; justify-content: space-between; align-items: center; border-bottom: 3px solid #007bff; padding-bottom: 10px; margin-bottom: 15px; }
-        .btn-refresh { background: #17a2b8; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; font-size: 14px; }
-        .btn-refresh:hover { background: #138496; }
-
-        select.status-select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; font-weight: 500; cursor: pointer; width: 100%; }
-        .master-tag { background: #6c757d; color: white; padding: 2px 8px; border-radius: 12px; font-size: 11px; display: inline-block; margin-top: 5px; }
-        .inv-number { color: #888; font-size: 12px; display: block; margin-top: 2px; }
-
-        /* ФОРМА ДОДАВАННЯ ЮЗЕРА */
-        .user-form { background: #f1f3f5; padding: 20px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd; display: flex; gap: 15px; align-items: flex-end; }
-        .form-group { flex: 1; }
-        .form-group label { display: block; font-weight: bold; font-size: 12px; margin-bottom: 5px; color: #555; }
-        .form-group input, .form-group select { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        .btn-add-user { background: #28a745; color: white; border: none; padding: 10px 20px; height: 38px; border-radius: 4px; cursor: pointer; font-weight: bold; }
-        .btn-add-user:hover { background: #218838; }
-
+        /* КОНТЕНТ */
+        .content { background: white; padding: 30px; border-radius: 12px; border-top-left-radius: 0; box-shadow: 0 5px 20px rgba(0,0,0,0.05); min-height: 600px; }
         .hidden { display: none; }
+
+        /* --- ТАБЛИЦІ (НОВИЙ ДИЗАЙН) --- */
+        table { width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 15px; margin-bottom: 40px; border: 1px solid #eee; border-radius: 8px; overflow: hidden; }
+
+        th { background: #f8f9fa; color: #2d3436; font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; padding: 12px 15px; text-align: left; border-bottom: 2px solid #e9ecef; }
+        td { padding: 10px 15px; border-bottom: 1px solid #f1f2f6; vertical-align: middle; font-size: 13px; }
+        tr:last-child td { border-bottom: none; }
+        tr:hover { background-color: #fafafa; }
+
+        /* КЛАСИ ДЛЯ ШИРИНИ СТОВПЧИКІВ (Ключовий момент) */
+        .col-min { width: 1%; white-space: nowrap; text-align: center; } /* Стискає до мінімуму */
+        .col-wide { width: auto; } /* Розтягує на всю ширину */
+        .col-med { width: 15%; min-width: 150px; }
+
+        /* КНОПКИ ТА ІКОНКИ */
+        .btn-icon {
+            width: 32px; height: 32px;
+            border: none; border-radius: 6px;
+            cursor: pointer; color: white;
+            font-size: 16px;
+            display: inline-flex; align-items: center; justify-content: center;
+            transition: 0.2s; margin-right: 3px;
+        }
+        .btn-text {
+            padding: 6px 12px; border: none; border-radius: 6px;
+            cursor: pointer; color: white; font-weight: 600; font-size: 12px;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+
+        .btn-icon:hover, .btn-text:hover { opacity: 0.8; transform: scale(1.05); }
+
+        .bg-green { background: #00b894; }
+        .bg-blue { background: #0984e3; }
+        .bg-orange { background: #e17055; }
+        .bg-red { background: #d63031; }
+
+        /* ІНПУТИ */
+        input, select { padding: 8px; border: 1px solid #dfe6e9; border-radius: 6px; font-size: 13px; outline: none; }
+        .filters { background: #f1f2f6; padding: 15px; margin-bottom: 20px; border-radius: 8px; display: flex; gap: 10px; align-items: center; }
+
+        h4 { border-bottom: 2px solid #f1f2f6; padding-bottom: 10px; color: #2d3436; margin-top: 0; font-size: 15px; font-weight: 700; }
+        .section-block { margin-bottom: 40px; }
+
+        /* Групи кнопок */
+        .action-group { display: flex; gap: 5px; align-items: center; justify-content: center; }
+        .role-group { display: flex; gap: 5px; align-items: center; }
     </style>
 </head>
 <body>
 
 <div class="top-bar">
-    <h2 style="margin:0;">💻 CRM System v1.3</h2>
+    <h2>🚀 IT CRM System</h2>
     <div>
-        <span id="user-info" style="margin-right: 15px;">Завантаження...</span>
-        <button class="btn-logout" onclick="logout()">Вийти</button>
+        <span id="user-role" style="margin-right: 15px; font-weight: 500;">Завантаження...</span>
+        <button class="btn-text bg-red" onclick="logout()">Вихід</button>
     </div>
 </div>
 
-<div class="nav-tabs">
-    <button class="nav-btn active" onclick="switchTab('tickets')" id="tab-tickets">📋 Заявки</button>
-    <button class="nav-btn" onclick="switchTab('users')" id="tab-users">👥 Персонал</button>
+<div class="tabs">
+    <button class="tab-btn active" onclick="showTab('tickets')" id="t-tickets">📋 Заявки</button>
+    <button class="tab-btn" onclick="showTab('assets')" id="t-assets">💻 Склад (Паспорт)</button>
+    <button class="tab-btn" onclick="showTab('logs')" id="t-logs">📜 Історія</button>
+    <button class="tab-btn" onclick="showTab('users')" id="t-users">👥 Персонал</button>
 </div>
 
-<div class="container">
+<div class="content">
 
-    <div id="view-tickets" class="tab-content">
-        <div class="section-box">
-            <div class="header-flex">
-                <h3 style="margin:0; border:none;">🔥 Загальна черга (Нові)</h3>
-                <button class="btn-refresh" onclick="loadTickets()">🔄 Оновити дані</button>
-            </div>
+    <div id="view-tickets">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 20px;">
+            <h3 style="margin:0">🔥 Центр керування</h3>
+            <button class="btn-text bg-blue" onclick="loadTickets()">🔄 Оновити</button>
+        </div>
+
+        <div class="section-block">
+            <h4 style="color:#e84393">🆕 Нові (Очікують розподілу)</h4>
             <table>
                 <thead>
                 <tr>
-                    <th width="5%">ID</th>
-                    <th width="15%">Клієнт</th>
-                    <th width="25%">Проблема</th>
-                    <th width="20%">Пристрій</th>
-                    <th width="20%">Місце</th>
-                    <th width="15%">Дія</th>
+                    <th class="col-min">ID</th>
+                    <th class="col-min">Дата</th>
+                    <th class="col-med">Клієнт</th>
+                    <th class="col-wide">Опис проблеми</th>
+                    <th class="col-med">Місце</th>
+                    <th class="col-min">Дія</th>
                 </tr>
                 </thead>
-                <tbody id="table-new"></tbody>
+                <tbody id="list-new"></tbody>
             </table>
         </div>
 
-        <div class="section-box">
-            <h3>🛠 Активні заявки (В роботі / Виконані)</h3>
-            <p>Ваші завдання (або всі, якщо ви Адмін).</p>
+        <div class="section-block">
+            <h4 style="color:#e17055">🛠 Активні (В процесі виконання)</h4>
             <table>
                 <thead>
                 <tr>
-                    <th width="5%">ID</th>
-                    <th width="15%">Клієнт</th>
-                    <th width="25%">Проблема</th>
-                    <th width="20%">Пристрій</th>
-                    <th width="10%">Майстер</th>
-                    <th width="15%">Статус</th>
-                    <th width="10%">Зберегти</th>
+                    <th class="col-min">ID</th>
+                    <th class="col-min">Дата</th>
+                    <th class="col-med">Клієнт</th>
+                    <th class="col-wide">Опис проблеми</th>
+                    <th class="col-min">Майстер</th>
+                    <th class="col-min">Статус</th>
+                    <th class="col-min">Дії</th>
                 </tr>
                 </thead>
-                <tbody id="table-active"></tbody>
+                <tbody id="list-active"></tbody>
             </table>
         </div>
     </div>
 
-    <div id="view-users" class="tab-content hidden">
-        <div class="section-box">
-            <div class="header-flex">
-                <h3 style="margin:0; border:none;">👥 Керування персоналом</h3>
-                <button class="btn-refresh" onclick="loadUsers()">🔄 Оновити список</button>
-            </div>
-
-            <div class="user-form">
-                <div class="form-group">
-                    <label>Логін (Username):</label>
-                    <input type="text" id="new-login" placeholder="Напр: master_alex">
-                </div>
-                <div class="form-group">
-                    <label>Пароль:</label>
-                    <input type="password" id="new-pass" placeholder="******">
-                </div>
-                <div class="form-group">
-                    <label>Роль:</label>
-                    <select id="new-role">
-                        <option value="2">Operator (Оператор)</option>
-                        <option value="1">Admin (Адміністратор)</option>
-                    </select>
-                </div>
-                <button class="btn-add-user" onclick="addUser()">➕ Додати</button>
-            </div>
-
-            <table>
-                <thead>
-                <tr>
-                    <th width="10%">ID</th>
-                    <th>Логін</th>
-                    <th>Управління (Роль / Видалити)</th>
-                </tr>
-                </thead>
-                <tbody id="table-users"></tbody>
-            </table>
+    <div id="view-assets" class="hidden">
+        <h3>💻 Паспорт пристроїв</h3>
+        <div class="filters">
+            <input type="text" id="f-build" placeholder="Корпус..." style="width: 150px;">
+            <input type="text" id="f-room" placeholder="Кабінет..." style="width: 100px;">
+            <button class="btn-text bg-green" onclick="loadAssets()">🔍 Пошук</button>
         </div>
+        <table>
+            <thead>
+            <tr>
+                <th class="col-min">ID</th>
+                <th class="col-min">Тип</th>
+                <th class="col-med">Модель</th>
+                <th class="col-min">Інв. №</th>
+                <th class="col-med">Локація</th>
+                <th class="col-wide">Характеристики</th>
+            </tr>
+            </thead>
+            <tbody id="list-assets"></tbody>
+        </table>
+    </div>
+
+    <div id="view-logs" class="hidden">
+        <h3>📜 Журнал подій</h3>
+        <button class="btn-text bg-blue" onclick="loadLogs()" style="margin-bottom:15px;">🔄 Оновити журнал</button>
+        <table>
+            <thead>
+            <tr>
+                <th class="col-min">Час</th>
+                <th class="col-min">Заявка #</th>
+                <th class="col-min">Хто</th>
+                <th class="col-min">Дія</th>
+                <th class="col-med">Деталі</th>
+                <th class="col-wide">Коментар</th>
+            </tr>
+            </thead>
+            <tbody id="list-logs"></tbody>
+        </table>
+    </div>
+
+    <div id="view-users" class="hidden">
+        <h3>👥 Керування персоналом</h3>
+        <div class="filters">
+            <input type="text" id="u-login" placeholder="Логін">
+            <input type="password" id="u-pass" placeholder="Пароль">
+            <select id="u-role"><option value="2">Operator</option><option value="1">Admin</option></select>
+            <button class="btn-text bg-green" onclick="addUser()">➕ Додати</button>
+        </div>
+        <table>
+            <thead>
+            <tr>
+                <th class="col-min">ID</th>
+                <th class="col-med">Логін</th>
+                <th class="col-med">Роль (Змінити)</th>
+                <th class="col-min">Дії</th>
+            </tr>
+            </thead>
+            <tbody id="list-users"></tbody>
+        </table>
     </div>
 
 </div>
 
 <script>
-    let currentUserId = 0;
-    let currentUserRole = '';
+    let myRole = '';
+    let myId = 0;
 
-    // --- 1. ПЕРЕМИКАННЯ ВКЛАДОК ---
-    function switchTab(tab) {
-        document.getElementById('view-tickets').classList.add('hidden');
-        document.getElementById('view-users').classList.add('hidden');
-        document.getElementById('tab-tickets').classList.remove('active');
-        document.getElementById('tab-users').classList.remove('active');
-
-        document.getElementById('view-' + tab).classList.remove('hidden');
-        document.getElementById('tab-' + tab).classList.add('active');
-
-        if (tab === 'users') loadUsers();
-    }
-
-    // --- 2. АВТОРИЗАЦІЯ ---
     async function init() {
-        try {
-            const authRes = await fetch('api_check_auth.php');
-            const authData = await authRes.json();
+        const res = await fetch('api_check_auth.php');
+        const data = await res.json();
+        if(data.is_logged_in) {
+            myRole = data.role;
+            myId = data.user_id;
+            document.getElementById('user-role').innerText = `Ви: ${myRole}`;
 
-            if (authData.is_logged_in) {
-                document.getElementById('user-info').innerHTML = `Ви: <b>${authData.role}</b>`;
-
-                // Якщо не Адмін - ховаємо кнопку персоналу
-                if (authData.role !== 'Admin') {
-                    const btnUsers = document.getElementById('tab-users');
-                    if(btnUsers) btnUsers.style.display = 'none';
-                }
-
-                loadTickets();
-            } else {
-                window.location.href = 'login.html';
+            if(myRole !== 'Admin') {
+                document.getElementById('t-users').style.display = 'none';
+                document.getElementById('t-logs').style.display = 'none';
             }
-        } catch (e) { console.error(e); }
+            loadTickets();
+        } else {
+            window.location.href = 'login.html';
+        }
     }
 
-    // --- 3. ЗАЯВКИ (ОНОВЛЕНО: ДОДАНО КНОПКИ ВИДАЛЕННЯ) ---
+    function showTab(name) {
+        document.querySelectorAll('[id^="view-"]').forEach(el => el.classList.add('hidden'));
+        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+        document.getElementById('view-'+name).classList.remove('hidden');
+        document.getElementById('t-'+name).classList.add('active');
+        if(name === 'assets') loadAssets();
+        if(name === 'logs') loadLogs();
+        if(name === 'users') loadUsers();
+    }
+
+    // --- ЗАЯВКИ ---
     async function loadTickets() {
-        try {
-            const res = await fetch('api_get_tickets.php');
-            const data = await res.json();
-            currentUserId = data.current_user_id;
-            currentUserRole = data.role;
-            const tickets = data.data;
+        const res = await fetch('api_get_tickets.php');
+        const json = await res.json();
 
-            const tNew = document.getElementById('table-new');
-            const tActive = document.getElementById('table-active');
-            tNew.innerHTML = ''; tActive.innerHTML = '';
+        const tNew = document.getElementById('list-new');
+        const tActive = document.getElementById('list-active');
 
-            if (tickets.length === 0) {
-                tNew.innerHTML = '<tr><td colspan="6" style="text-align:center">Заявок немає</td></tr>';
-                return;
+        tNew.innerHTML = '';
+        tActive.innerHTML = '';
+
+        if(json.data.length === 0) {
+            tNew.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 30px; color:#999;">Заявок немає 🎉</td></tr>';
+            return;
+        }
+
+        json.data.forEach(t => {
+            if(!t.assigned_to) {
+                // НОВІ
+                tNew.innerHTML += `<tr>
+                    <td style="text-align:center"><b>${t.id}</b></td>
+                    <td style="white-space:nowrap; font-size:11px; color:#666;">${t.created_at}</td>
+                    <td>${t.client_name}<br><small style="color:#0984e3;">${t.phone_number}</small></td>
+                    <td>${t.problem_description}</td>
+                    <td>${t.building} ${t.room}</td>
+                    <td>
+                        <div class="action-group">
+                            <button class="btn-text bg-green" onclick="assignTicket(${t.id})">✋ Взяти</button>
+                            ${myRole === 'Admin' ? `<button class="btn-icon bg-red" onclick="deleteTicket(${t.id})" title="Видалити">🗑</button>` : ''}
+                        </div>
+                    </td>
+                </tr>`;
             }
+            else if (t.status === 'In_Progress' || t.status === 'New') {
+                // АКТИВНІ
+                let s1 = t.status=='In_Progress'?'selected':'';
+                let opts = `
+                    <option value="In_Progress" ${s1}>🛠 В роботі</option>
+                    <option value="Done">✅ Готово</option>
+                    <option value="Not_Done">❌ Не виконано</option>
+                `;
 
-            tickets.forEach(t => {
-                const deviceDisplay = `<b>${t.device_model || 'Не вказано'}</b><span class="inv-number">Інв: ${t.inventory_number || '---'}</span>`;
-
-                // Кнопка видалення (Тільки для Адміна, але показуємо всім, бекенд перевірить)
-                // Для краси можна ховати її JS-ом, якщо не адмін, але це не критично, бо бекенд захищений.
-                // Я додам простий стиль display:inline-block
-                let deleteBtn = `<button class="btn-delete" onclick="deleteTicket(${t.id})" title="Видалити заявку">🗑️</button>`;
-
-                // Якщо юзер - не адмін, краще кнопку взагалі не показувати (візуально)
-                if (currentUserRole !== 'Admin') {
-                    deleteBtn = '';
-                }
-
-                if (!t.assigned_to) {
-                    // ТАБЛИЦЯ НОВИХ
-                    tNew.innerHTML += `
-                        <tr>
-                            <td><b>#${t.id}</b></td>
-                            <td>${t.client_name}<br><small>${t.phone_number}</small></td>
-                            <td>${t.problem_description}</td>
-                            <td>${deviceDisplay}</td>
-                            <td>${t.location_address}</td>
-                            <td>
-                                <button class="btn-accept" onclick="acceptTicket(${t.id})">✋ Взяти</button>
-                                ${deleteBtn}
-                            </td>
-                        </tr>`;
-                } else {
-                    // ТАБЛИЦЯ АКТИВНИХ
-                    let masterHtml = (t.assigned_to == currentUserId) ? "<b style='color:green'>Я</b>" : `<span class="master-tag">👤 ${t.master_name || 'ID ' + t.assigned_to}</span>`;
-                    let isProgress = (t.status === 'In_Progress' || t.status === 'New');
-
-                    tActive.innerHTML += `
-                        <tr>
-                            <td>#${t.id}</td>
-                            <td>${t.client_name}<br><small>${t.phone_number}</small></td>
-                            <td>${t.problem_description}</td> <td>${deviceDisplay}</td> <td>${masterHtml}</td>
-                            <td>
-                                <select id="st-${t.id}" class="status-select" style="${t.status === 'Done' ? 'background:#d4edda;' : 'background:#fff3cd;'}">
-                                    <option value="In_Progress" ${isProgress ? 'selected' : ''}>⏳ В процесі</option>
-                                    <option value="Done" ${t.status === 'Done' ? 'selected' : ''}>✅ Готово</option>
-                                </select>
-                            </td>
-                            <td>
-                                <button class="btn-save" onclick="updateStatus(${t.id})">💾</button>
-                                ${deleteBtn}
-                            </td>
-                        </tr>`;
-                }
-            });
-            if (tNew.innerHTML === '') tNew.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999">Нових немає</td></tr>';
-            if (tActive.innerHTML === '') tActive.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#999">Пусто</td></tr>';
-
-        } catch (e) { alert("Помилка завантаження"); }
+                tActive.innerHTML += `<tr>
+                    <td style="text-align:center"><b>${t.id}</b></td>
+                    <td style="white-space:nowrap; font-size:11px; color:#666;">${t.created_at}</td>
+                    <td>${t.client_name}<br><small style="color:#0984e3;">${t.phone_number}</small></td>
+                    <td><b>${t.problem_description}</b></td>
+                    <td style="white-space:nowrap"><span style="background:#dfe6e9; padding:2px 8px; border-radius:10px; font-size:11px;">${t.master_name || 'ID '+t.assigned_to}</span></td>
+                    <td><select id="s-${t.id}" style="padding:5px; width: 120px;">${opts}</select></td>
+                    <td>
+                        <div class="action-group">
+                            <button class="btn-icon bg-blue" onclick="saveStatus(${t.id})" title="Зберегти статус">💾</button>
+                            ${myRole === 'Admin' ? `<button class="btn-icon bg-red" onclick="deleteTicket(${t.id})" title="Видалити">🗑</button>` : ''}
+                        </div>
+                    </td>
+                </tr>`;
+            }
+        });
     }
 
-    async function acceptTicket(id) {
-        if(!confirm("Взяти в роботу?")) return;
-        await fetch('api_update_ticket.php', { method: 'POST', body: JSON.stringify({ id: id, action: 'assign_me' }) });
+    async function assignTicket(id) {
+        if(!confirm("Взяти заявку в роботу?")) return;
+        await fetch('api_update_ticket.php', { method:'POST', body:JSON.stringify({id, action:'assign_me'}) });
+        loadTickets();
+    }
+    async function saveStatus(id) {
+        const st = document.getElementById('s-'+id).value;
+        const c = prompt("✍️ Коментар (обов'язково):");
+        if(!c) return alert("❌ Коментар необхідний для історії!");
+
+        await fetch('api_update_ticket.php', { method:'POST', body:JSON.stringify({id, status:st, comment:c}) });
+        alert("✅ Зміни збережено!");
+        loadTickets();
+    }
+    async function deleteTicket(id) {
+        if(!confirm("⚠️ Видалити цю заявку назавжди?")) return;
+        await fetch('api_delete_ticket.php', { method:'POST', body:JSON.stringify({id}) });
         loadTickets();
     }
 
-    async function updateStatus(id) {
-        const val = document.getElementById(`st-${id}`).value;
-        await fetch('api_update_ticket.php', { method: 'POST', body: JSON.stringify({ id: id, status: val }) });
-        alert("Статус оновлено!"); loadTickets();
-    }
-
-    // НОВА ФУНКЦІЯ: ВИДАЛЕННЯ ЗАЯВКИ
-    async function deleteTicket(id) {
-        if(!confirm("⚠️ Ви впевнені, що хочете видалити цю заявку?")) return;
-
-        try {
-            const res = await fetch('api_delete_ticket.php', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ id: id })
-            });
-            const result = await res.json();
-
-            if (result.error) {
-                alert("❌ Помилка: " + result.error);
-            } else {
-                // Видаляємо без перезавантаження, просто оновлюємо таблицю
-                loadTickets();
-            }
-        } catch (e) {
-            alert("Помилка з'єднання");
-        }
-    }
-
-
-    // --- 4. ПЕРСОНАЛ ---
-    async function loadUsers() {
-        try {
-            const res = await fetch('api_get_users.php');
-            const users = await res.json();
-            const table = document.getElementById('table-users');
-            table.innerHTML = '';
-
-            users.forEach(u => {
-                let selAdmin = (u.role_id == 1) ? 'selected' : '';
-                let selOp = (u.role_id == 2) ? 'selected' : '';
-
-                table.innerHTML += `
-                    <tr>
-                        <td>${u.id}</td>
-                        <td><b>${u.username}</b></td>
-                        <td>
-                            <div style="display:flex; gap:10px; align-items:center;">
-                                <select id="role-select-${u.id}" class="status-select" style="width: auto;">
-                                    <option value="1" ${selAdmin}>Admin</option>
-                                    <option value="2" ${selOp}>Operator</option>
-                                </select>
-                                <button class="btn-save" onclick="changeUserRole(${u.id})" title="Зберегти роль">💾</button>
-                                <button class="btn-delete" onclick="deleteUser(${u.id})" title="Видалити користувача">🗑️</button>
-                            </div>
-                        </td>
-                    </tr>
-                `;
-            });
-        } catch (e) { console.error("Помилка користувачів", e); }
-    }
-
-    async function changeUserRole(userId) {
-        const newRoleId = document.getElementById(`role-select-${userId}`).value;
-        if(!confirm("Змінити роль?")) return;
-
-        try {
-            const res = await fetch('api_change_role.php', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ user_id: userId, new_role_id: newRoleId })
-            });
-            const result = await res.json();
-            if (result.error) alert("Помилка: " + result.error);
-            else { alert("Роль змінено!"); loadUsers(); }
-        } catch (e) { alert("Помилка з'єднання"); }
-    }
-
-    async function deleteUser(userId) {
-        if(!confirm("⚠️ Видалити користувача назавжди?")) return;
-        try {
-            const res = await fetch('api_delete_user.php', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({ user_id: userId })
-            });
-            const result = await res.json();
-            if (result.error) alert("Помилка: " + result.error);
-            else { alert("Користувача видалено!"); loadUsers(); }
-        } catch (e) { alert("Помилка з'єднання"); }
-    }
-
-    async function addUser() {
-        const login = document.getElementById('new-login').value;
-        const pass = document.getElementById('new-pass').value;
-        const role = document.getElementById('new-role').value;
-
-        if(!login || !pass) { alert("Заповніть всі поля!"); return; }
-
-        const res = await fetch('api_create_user.php', {
-            method: 'POST',
-            body: JSON.stringify({ username: login, password: pass, role_id: role })
+    // Інші функції (Без змін логіки, тільки вигляд)
+    async function loadAssets() {
+        const b = document.getElementById('f-build').value;
+        const r = document.getElementById('f-room').value;
+        const res = await fetch(`api_assets.php?building=${b}&room=${r}`);
+        const data = await res.json();
+        const tbl = document.getElementById('list-assets');
+        tbl.innerHTML = '';
+        if(data.length===0) tbl.innerHTML='<tr><td colspan="6" style="text-align:center">Пусто</td></tr>';
+        data.forEach(a => {
+            tbl.innerHTML += `<tr><td style="text-align:center">${a.id}</td><td>${a.type}</td><td>${a.model}</td><td style="text-align:center"><b>${a.inventory_number}</b></td><td>${a.building} / ${a.room}</td><td>${a.processor||'-'} / ${a.ram_size||'-'}</td></tr>`;
         });
-        const result = await res.json();
-
-        if (result.error) alert("Помилка: " + result.error);
-        else {
-            alert("Працівника додано!");
-            document.getElementById('new-login').value = '';
-            document.getElementById('new-pass').value = '';
-            loadUsers();
-        }
     }
-
-    async function logout() {
-        await fetch('api_logout.php');
-        window.location.href = 'login.html';
+    async function loadLogs() {
+        const res = await fetch('api_get_tickets.php?view=history');
+        const json = await res.json();
+        const tbl = document.getElementById('list-logs');
+        tbl.innerHTML = '';
+        json.data.forEach(l => {
+            tbl.innerHTML += `<tr><td style="white-space:nowrap">${l.created_at}</td><td style="text-align:center">#${l.ticket_id}</td><td><b>${l.username||'System'}</b></td><td>${l.action_type}</td><td><small>${l.old_value||''} -> ${l.new_value||''}</small></td><td style="background:#fff3cd">${l.comment||'-'}</td></tr>`;
+        });
     }
+    async function loadUsers() {
+        const res = await fetch('api_get_users.php');
+        const users = await res.json();
+        const tbl = document.getElementById('list-users');
+        tbl.innerHTML = '';
+        users.forEach(u => {
+            let s1 = u.role_id==1?'selected':'';
+            let s2 = u.role_id==2?'selected':'';
+            tbl.innerHTML += `
+            <tr>
+                <td style="text-align:center">${u.id}</td>
+                <td><b>${u.username}</b></td>
+                <td>
+                    <div class="role-group">
+                        <select id="role-${u.id}" style="padding:5px;"><option value="1" ${s1}>Admin</option><option value="2" ${s2}>Operator</option></select>
+                        <button class="btn-icon bg-blue" onclick="changeRole(${u.id})" title="Зберегти роль">💾</button>
+                    </div>
+                </td>
+                <td>
+                    <div class="action-group">
+                        <button class="btn-icon bg-orange" onclick="resetPass(${u.id})" title="Скинути пароль">🔑</button>
+                        <button class="btn-icon bg-red" onclick="deleteUser(${u.id})" title="Видалити користувача">🗑</button>
+                    </div>
+                </td>
+            </tr>`;
+        });
+    }
+    async function addUser() {
+        const l = document.getElementById('u-login').value;
+        const p = document.getElementById('u-pass').value;
+        const r = document.getElementById('u-role').value;
+        if(!l||!p) return alert("Заповніть!");
+        await fetch('api_create_user.php', { method:'POST', body:JSON.stringify({username:l, password:p, role_id:r}) });
+        alert("Додано!"); loadUsers();
+    }
+    async function changeRole(id) {
+        const r = document.getElementById('role-'+id).value;
+        await fetch('api_change_role.php', { method:'POST', body:JSON.stringify({user_id:id, new_role_id:r}) });
+        alert("Змінено!");
+    }
+    async function resetPass(id) {
+        const p = prompt("Новий пароль:");
+        if(!p) return;
+        await fetch('api_change_role.php', { method:'POST', body:JSON.stringify({action:'reset_password', user_id:id, new_password:p}) });
+        alert("Пароль змінено!");
+    }
+    async function deleteUser(id) {
+        if(!confirm("Видалити?")) return;
+        await fetch('api_delete_user.php', { method:'POST', body:JSON.stringify({user_id:id}) });
+        loadUsers();
+    }
+    async function logout() { await fetch('api_logout.php'); window.location.href='login.html'; }
 
     init();
 </script>

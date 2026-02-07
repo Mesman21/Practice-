@@ -4,58 +4,79 @@ require 'db.php';
 session_start();
 header('Content-Type: application/json');
 
-// Перевірка доступу
-if (!isset($_SESSION['user_id'])) {
-    echo json_encode([]);
-    exit;
-}
-
-$current_user_id = $_SESSION['user_id'];
-$role = $_SESSION['role'];
+$userId = $_SESSION['user_id'] ?? 0;
+$role = $_SESSION['role'] ?? 'Guest';
+$view = $_GET['view'] ?? 'tickets';
 
 try {
-    // МАГІЯ SQL: Зшиваємо 4 таблиці разом (Tickets + Assets + Locations + Users)
-    $sql = "SELECT 
-                t.id, t.client_name, t.phone_number, t.problem_description, t.status, t.assigned_to,
-                a.model AS device_model, 
-                a.inventory_number,
-                l.building, l.room,
-                u.username AS master_name
-            FROM tickets t
-            LEFT JOIN assets a ON t.asset_id = a.id
-            LEFT JOIN locations l ON a.location_id = l.id
-            LEFT JOIN users u ON t.assigned_to = u.id "; // Тут беремо ім'я майстра
+    if ($view === 'history') {
+        // --- ІСТОРІЯ (Тільки для Адміна) ---
+        if ($role !== 'Admin') {
+            echo json_encode(['data' => []]); // Пусто для оператора
+            exit;
+        }
 
-    // Фільтрація для Адміна та Оператора
-    if ($role === 'Admin') {
-        $sql .= "ORDER BY (t.status = 'New') DESC, t.id DESC";
+        $sql = "SELECT l.*, u.username, t.id as ticket_real_id 
+                FROM ticket_logs l 
+                LEFT JOIN users u ON l.user_id = u.id 
+                LEFT JOIN tickets t ON l.ticket_id = t.id
+                ORDER BY l.created_at DESC";
         $stmt = $pdo->prepare($sql);
         $stmt->execute();
+        $rawLogs = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Перекладаємо статуси для історії
+        $statusMap = [
+            'New' => '🆕 Нова',
+            'In_Progress' => '🛠 В роботі',
+            'Done' => '✅ Готово',
+            'Not_Done' => '❌ Не виконано',
+            'Створення' => '✨ Створено'
+        ];
+
+        foreach ($rawLogs as &$log) {
+            $log['old_value'] = $statusMap[$log['old_value']] ?? $log['old_value'];
+            $log['new_value'] = $statusMap[$log['new_value']] ?? $log['new_value'];
+        }
+
+        $data = $rawLogs;
+
     } else {
-        $sql .= "WHERE t.assigned_to IS NULL OR t.assigned_to = :my_id 
-                 ORDER BY (t.status = 'New') DESC, t.id DESC";
+        // --- ЗАЯВКИ ---
+        $sql = "SELECT t.*, 
+                a.model as device_model, a.inventory_number,
+                l.building, l.room,
+                u.username as master_name
+                FROM tickets t
+                LEFT JOIN assets a ON t.asset_id = a.id
+                LEFT JOIN locations l ON a.location_id = l.id
+                LEFT JOIN users u ON t.assigned_to = u.id
+                WHERE 1=1";
+
+        // Фільтр для Оператора: Бачить тільки "Нові" АБО "Свої"
+        if ($role !== 'Admin') {
+            $sql .= " AND (t.assigned_to IS NULL OR t.assigned_to = :uid)";
+        }
+
+        $sql .= " ORDER BY FIELD(t.status, 'New', 'In_Progress', 'Not_Done', 'Done'), t.created_at DESC";
+
         $stmt = $pdo->prepare($sql);
-        $stmt->execute(['my_id' => $current_user_id]);
-    }
+        if ($role !== 'Admin') {
+            $stmt->execute([':uid' => $userId]);
+        } else {
+            $stmt->execute();
+        }
 
-    $tickets = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-    // Формуємо красиву адресу для кожної заявки
-    foreach ($tickets as &$ticket) {
-        $build = $ticket['building'] ?? '';
-        $room = $ticket['room'] ?? '';
-        // Склеюємо адресу в один рядок
-        $ticket['location_address'] = trim("$build $room") ?: 'Не вказано';
+        $data = $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
     echo json_encode([
-        'current_user_id' => $current_user_id,
-        'role' => $role,
-        'data' => $tickets
+        'data' => $data,
+        'current_user_id' => $userId,
+        'role' => $role
     ]);
 
 } catch (PDOException $e) {
-    http_response_code(500);
     echo json_encode(['error' => $e->getMessage()]);
 }
 ?>

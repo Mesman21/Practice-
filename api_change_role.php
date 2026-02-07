@@ -1,42 +1,45 @@
 <?php
-// api_change_role.php
 require 'db.php';
 session_start();
 header('Content-Type: application/json');
 
-// Перевірка, чи це Адмін (безпека)
 if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'Admin') {
     http_response_code(403);
-    echo json_encode(['error' => 'Тільки Адмін може міняти ролі!']);
+    echo json_encode(['error' => 'Доступ заборонено']);
     exit;
 }
 
 $input = json_decode(file_get_contents('php://input'), true);
-
-if (empty($input['user_id']) || empty($input['new_role_id'])) {
-    echo json_encode(['error' => 'Не передані дані']);
-    exit;
-}
+$userId = $input['user_id'] ?? 0;
+$action = $input['action'] ?? 'change_role'; // 'change_role' або 'reset_password'
 
 try {
-    // Не дозволяємо Адміну випадково розжалувати самого себе (захист від дурня)
-    if ($input['user_id'] == $_SESSION['user_id'] && $input['new_role_id'] != 1) {
-        echo json_encode(['error' => 'Ви не можете змінити роль самому собі!']);
-        exit;
+    if ($action === 'reset_password') {
+        // --- ЗМІНА ПАРОЛЯ ---
+        if (empty($input['new_password'])) {
+            echo json_encode(['error' => 'Пароль не може бути пустим']);
+            exit;
+        }
+        $hash = password_hash($input['new_password'], PASSWORD_DEFAULT);
+
+        $stmt = $pdo->prepare("UPDATE users SET password_hash = ? WHERE id = ?");
+        $stmt->execute([$hash, $userId]);
+
+        echo json_encode(['message' => 'Пароль успішно змінено!']);
+
+    } else {
+        // --- ЗМІНА РОЛІ (Стара логіка) ---
+        if ($userId == $_SESSION['user_id']) {
+            echo json_encode(['error' => 'Не можна змінювати роль собі']);
+            exit;
+        }
+        $stmt = $pdo->prepare("UPDATE users SET role_id = ? WHERE id = ?");
+        $stmt->execute([$input['new_role_id'], $userId]);
+
+        echo json_encode(['message' => 'Роль змінено!']);
     }
 
-    // Оновлюємо роль
-    $sql = "UPDATE users SET role_id = :role WHERE id = :id";
-    $stmt = $pdo->prepare($sql);
-    $stmt->execute([
-        ':role' => $input['new_role_id'],
-        ':id'   => $input['user_id']
-    ]);
-
-    echo json_encode(['message' => 'Роль успішно змінено!']);
-
 } catch (PDOException $e) {
-    http_response_code(500);
-    echo json_encode(['error' => 'Помилка бази: ' . $e->getMessage()]);
+    echo json_encode(['error' => $e->getMessage()]);
 }
 ?>

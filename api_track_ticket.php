@@ -1,43 +1,34 @@
 <?php
 // api_track_ticket.php
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
+require 'db.php';
+header('Content-Type: application/json');
 
-require_once 'db.php';
-
-// Перевіряємо, чи прийшов ID заявки від користувача
-if (!isset($_GET['id'])) {
-    http_response_code(400);
-    echo json_encode(["message" => "Не вказано ID заявки"]);
-    exit;
-}
-
-$id = $_GET['id'];
+$id = $_GET['id'] ?? 0;
 
 try {
-    // Шукаємо ТІЛЬКИ ОДНУ заявку за її ID
-    // Також підтягуємо модель техніки, щоб показати юзеру
-    $sql = "SELECT t.id, t.status, t.created_at, t.problem_description, a.model AS device_model
-            FROM tickets t
-            LEFT JOIN assets a ON t.asset_id = a.id
-            WHERE t.id = :id";
-
-    $stmt = $pdo->prepare($sql);
-    $stmt->bindParam(':id', $id);
-    $stmt->execute();
-
+    // 1. Беремо саму заявку
+    $stmt = $pdo->prepare("SELECT id, status, problem_description, created_at, client_name FROM tickets WHERE id = ?");
+    $stmt->execute([$id]);
     $ticket = $stmt->fetch(PDO::FETCH_ASSOC);
 
     if ($ticket) {
-        // Якщо знайшли — віддаємо JSON
+        // 2. Беремо ОСТАННІЙ коментар майстра з логів
+        // Шукаємо лог, де статус змінився на Done або Not_Done
+        $logStmt = $pdo->prepare("SELECT comment, created_at FROM ticket_logs WHERE ticket_id = ? ORDER BY created_at DESC LIMIT 1");
+        $logStmt->execute([$id]);
+        $lastLog = $logStmt->fetch(PDO::FETCH_ASSOC);
+
+        // Додаємо коментар до відповіді
+        $ticket['master_comment'] = $lastLog['comment'] ?? 'В процесі...';
+        $ticket['last_update'] = $lastLog['created_at'] ?? $ticket['created_at'];
+
         echo json_encode($ticket);
     } else {
-        // Якщо такої заявки немає
         http_response_code(404);
-        echo json_encode(["message" => "Заявку не знайдено"]);
+        echo json_encode(['error' => 'Заявку не знайдено']);
     }
 } catch (PDOException $e) {
     http_response_code(500);
-    echo json_encode(["error" => "Помилка сервера: " . $e->getMessage()]);
+    echo json_encode(['error' => 'Server Error']);
 }
 ?>

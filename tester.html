@@ -3,206 +3,126 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>IT Support - Подати заявку</title>
+    <title>IT Support</title>
     <style>
-        /* --- СТИЛІ --- */
-        body { font-family: 'Segoe UI', sans-serif; background-color: #eef2f5; margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; }
-
-        .main-container { display: flex; flex-wrap: wrap; gap: 30px; width: 100%; max-width: 1100px; align-items: flex-start; }
-
-        /* ЛІВА ЧАСТИНА - ФОРМА */
-        .form-section { flex: 2; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); min-width: 320px; }
-
-        /* ПРАВА ЧАСТИНА - ТРЕКЕР */
-        .tracker-section { flex: 1; background: #fff; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); min-width: 280px; border-top: 5px solid #007bff; height: fit-content; }
-
-        h2 { color: #2c3e50; margin-top: 0; }
-        h3 { color: #007bff; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; margin-top: 25px; font-size: 18px; }
-
-        label { display: block; margin-top: 15px; font-weight: 500; color: #555; }
-        input, select, textarea { width: 100%; padding: 12px; margin-top: 5px; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; font-size: 14px; }
-        input:focus, textarea:focus { border-color: #007bff; outline: none; background: #f9fbff; }
-
-        button.submit-btn { background-color: #28a745; color: white; padding: 15px 30px; border: none; border-radius: 8px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 25px; width: 100%; }
-        button.submit-btn:hover { background-color: #218838; }
-
-        /* Стилі Трекера */
-        .tracker-input-group { display: flex; gap: 5px; margin-top: 15px; }
-        .tracker-btn { background-color: #007bff; color: white; border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; }
-        .tracker-btn:hover { background-color: #0056b3; }
-
-        #tracker-result { margin-top: 20px; padding: 15px; background: #f8f9fa; border-radius: 8px; border-left: 4px solid #ccc; display: none; }
-
-        /* Блок успіху */
-        #success-message { display: none; text-align: center; padding: 20px; }
-        .ticket-number-display { font-size: 40px; font-weight: bold; color: #28a745; display: block; margin: 15px 0; }
-        .hidden { display: none; }
+        body { font-family: 'Segoe UI', sans-serif; background: #eef2f5; padding: 20px; display: flex; justify-content: center; gap: 20px; flex-wrap: wrap; }
+        .box { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); min-width: 350px; flex: 1; max-width: 500px; }
+        .box h2 { margin-top: 0; color: #333; border-bottom: 2px solid #f0f0f0; padding-bottom: 10px; }
+        input, textarea { width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ddd; border-radius: 6px; box-sizing: border-box; }
+        button { width: 100%; padding: 15px; background: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; cursor: pointer; font-weight: bold; }
+        button:hover { background: #0056b3; }
+        #success-msg { display: none; text-align: center; }
+        .ticket-num { font-size: 40px; color: #28a745; font-weight: bold; display: block; margin: 15px 0; }
+        .tracker-box { border-top: 5px solid #007bff; height: fit-content; }
+        .status-res { margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 6px; display: none; }
     </style>
 </head>
 <body>
 
-<div class="main-container">
-
-    <div class="form-section" id="form-box">
-        <h2>📝 Створення заявки</h2>
-        <form id="ticketForm">
-
-            <h3>1. Техніка</h3>
-            <label>Тип пристрою:</label>
-            <select id="device_type">
-                <option value="PC">ПК (Системний блок)</option>
-                <option value="Laptop">Ноутбук</option>
-                <option value="Printer">Принтер / МФУ</option>
-                <option value="Monitor">Монітор</option>
-                <option value="Other">Інше</option>
-            </select>
-
-            <label>Модель:</label>
-            <input type="text" id="device_model" placeholder="HP ProBook 450" required>
-
-            <label>Інвентарний номер:</label>
-            <input type="text" id="inventory_number" placeholder="123456" required>
-
-            <div style="display: flex; gap: 15px;">
-                <div style="flex: 1;">
-                    <label>Процесор:</label>
-                    <input type="text" id="spec_processor" placeholder="i5">
-                </div>
-                <div style="flex: 1;">
-                    <label>ОЗУ (RAM):</label>
-                    <input type="text" id="spec_ram" placeholder="8GB">
-                </div>
-            </div>
-
-            <h3>2. Де ви знаходитесь?</h3>
-            <div style="display: flex; gap: 15px;">
-                <div style="flex: 1;">
-                    <label>Корпус (Building):</label>
-                    <input type="text" id="building" placeholder="Головний" required>
-                </div>
-                <div style="flex: 1;">
-                    <label>Кабінет (Room):</label>
-                    <input type="text" id="room" placeholder="208" required>
-                </div>
-            </div>
-
-            <h3>3. Контакти та Проблема</h3>
-            <label>Ваше Ім'я:</label>
-            <input type="text" id="client_name" placeholder="Іван Іванов" required>
-
-            <label>Телефон:</label>
-            <input type="text" id="phone_number" placeholder="097-xxx-xx-xx">
-
-            <label>Опис проблеми:</label>
-            <textarea id="problem_description" rows="4" placeholder="Опис..." required></textarea>
-
-            <button type="submit" class="submit-btn">🚀 Відправити</button>
-        </form>
-
-        <div id="success-message">
-            <h2 style="color:#28a745">✅ Заявку прийнято!</h2>
-            <p>Ваш номер звернення:</p>
-            <span class="ticket-number-display" id="new-ticket-id">#000</span>
-            <p>Ви можете перевірити статус у вікні праворуч 👉</p>
-            <button onclick="location.reload()" class="submit-btn" style="background:#007bff; margin-top:20px;">Нова заявка</button>
+<div class="box">
+    <div id="form-content">
+        <h2>📝 Подати заявку</h2>
+        <div style="display:flex; gap:10px;">
+            <input type="text" id="building" placeholder="Корпус" required>
+            <input type="text" id="room" placeholder="Кабінет" required>
         </div>
+        <input type="text" id="client_name" placeholder="Ваше ім'я" required>
+        <input type="text" id="phone_number" placeholder="Телефон">
+        <textarea id="problem_description" rows="5" placeholder="Що не працює?..." required></textarea>
+        <button onclick="sendTicket()">🚀 Відправити</button>
     </div>
 
-
-    <div class="tracker-section">
-        <h2>🔍 Статус заявки</h2>
-        <p style="font-size: 14px; color: #666;">Введіть номер, щоб дізнатися стан ремонту.</p>
-
-        <div class="tracker-input-group">
-            <input type="number" id="trackId" placeholder="ID заявки">
-            <button class="tracker-btn" onclick="checkStatus()">Знайти</button>
-        </div>
-
-        <div id="tracker-result"></div>
+    <div id="success-msg">
+        <h2 style="color:#28a745">✅ Прийнято!</h2>
+        <p>Ваш номер звернення:</p>
+        <span id="ticket-id-display" class="ticket-num">...</span>
+        <p>Запишіть його для перевірки статусу 👉</p>
+        <button onclick="location.reload()" style="background:#6c757d; margin-top:20px;">Нова заявка</button>
     </div>
+</div>
 
+<div class="box tracker-box">
+    <h2>🔍 Перевірка статусу</h2>
+    <div style="display:flex; gap:5px;">
+        <input type="number" id="track-id" placeholder="ID (напр. 34)">
+        <button onclick="checkStatus()" style="width:auto;">Пошук</button>
+    </div>
+    <div id="tracker-res" class="status-res"></div>
 </div>
 
 <script>
-    // --- 1. ЛОГІКА ВІДПРАВКИ ЗАЯВКИ ---
-    document.getElementById('ticketForm').addEventListener('submit', async function(e) {
-        e.preventDefault();
-
+    async function sendTicket() {
         const data = {
-            type: document.getElementById('device_type').value,
-            device_model: document.getElementById('device_model').value,
-            inventory_number: document.getElementById('inventory_number').value,
-            spec_processor: document.getElementById('spec_processor').value,
-            spec_ram: document.getElementById('spec_ram').value,
-
-            // ОСЬ ВОНИ - ПРАВИЛЬНІ ПОЛЯ
             building: document.getElementById('building').value,
             room: document.getElementById('room').value,
-
             client_name: document.getElementById('client_name').value,
             phone_number: document.getElementById('phone_number').value,
             problem_description: document.getElementById('problem_description').value
         };
+        if(!data.client_name || !data.problem_description) return alert("Заповніть ім'я та опис!");
 
         try {
-            const res = await fetch('api_create_ticket.php', {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify(data)
-            });
+            const res = await fetch('api_create_ticket.php', { method: 'POST', body: JSON.stringify(data) });
             const result = await res.json();
+            if (result.ticket_id) {
+                document.getElementById('form-content').style.display = 'none';
+                document.getElementById('success-msg').style.display = 'block';
+                document.getElementById('ticket-id-display').innerText = "#" + result.ticket_id;
+            } else { alert("Помилка: " + (result.error || "Невідомо")); }
+        } catch (e) { alert("Помилка з'єднання"); }
+    }
+
+    async function checkStatus() {
+        const id = document.getElementById('track-id').value;
+        const resBox = document.getElementById('tracker-res');
+        if(!id) return;
+        resBox.style.display = 'block';
+        resBox.innerHTML = 'Завантаження...';
+
+        try {
+            const res = await fetch(`api_track_ticket.php?id=${id}`);
+            const data = await res.json();
 
             if (res.ok) {
-                // Ховаємо форму, показуємо успіх
-                document.getElementById('ticketForm').style.display = 'none';
-                document.getElementById('success-message').style.display = 'block';
-                document.getElementById('new-ticket-id').innerText = "#" + result.ticket_id;
-            } else {
-                alert("Помилка: " + (result.error || result.message));
-            }
-        } catch (error) {
-            console.error(error);
-            alert("Помилка з'єднання");
-        }
-    });
+                // За замовчуванням (для статусу New)
+                let stColor = '#6c757d'; // Сірий колір
+                let stText = '⏳ В очікуванні прийняття'; // Текст як ти просив
+                let commentHtml = ''; // Пустий коментар за замовчуванням
 
-    // --- 2. ЛОГІКА ТРЕКЕРА ---
-    async function checkStatus() {
-        const id = document.getElementById('trackId').value;
-        const resBox = document.getElementById('tracker-result');
+                // Змінюємо, якщо статус інший
+                if(data.status === 'In_Progress') {
+                    stColor = '#ffc107';
+                    stText = '🛠 В роботі';
+                }
+                else if(data.status === 'Done') {
+                    stColor = '#28a745';
+                    stText = '✅ Готово';
+                }
+                else if(data.status === 'Not_Done') {
+                    stColor = '#dc3545';
+                    stText = '❌ Не виконано';
+                }
 
-        if (!id) return;
-
-        resBox.style.display = 'block';
-        resBox.innerHTML = '🔄 Пошук...';
-
-        try {
-            const response = await fetch(`api_track_ticket.php?id=${id}`);
-            const data = await response.json();
-
-            if (response.ok) {
-                let statusInfo = {
-                    'New': { text: "🆕 Нова заявка", color: "#007bff", msg: "Отримана, очікує майстра." },
-                    'In_Progress': { text: "🛠 В роботі", color: "#ffc107", msg: "Майстер займається вашим пристроєм." },
-                    'Done': { text: "✅ Готово", color: "#28a745", msg: "Ремонт завершено!" }
-                };
-
-                let st = statusInfo[data.status] || { text: data.status, color: "#333", msg: "" };
+                // ПОКАЗУЄМО КОМЕНТАР ТІЛЬКИ ЯКЩО СТАТУС НЕ "NEW"
+                // Тобто коли майстер вже щось зробив
+                if (data.status !== 'New' && data.master_comment) {
+                    commentHtml = `<div style="margin-top:15px; background:#e9ecef; padding:10px; border-radius:5px;">
+                        <b>💬 Відповідь майстра:</b><br><i>${data.master_comment}</i>
+                    </div>`;
+                }
 
                 resBox.innerHTML = `
-                    <div style="border-bottom:1px solid #ddd; padding-bottom:5px; margin-bottom:10px;">
-                        <strong>Заявка #${data.id}</strong>
+                    <div style="border-bottom:1px solid #ddd; margin-bottom:10px; padding-bottom:5px;">
+                        <strong>Заявка #${data.id}</strong> <span style="float:right; color:#888; font-size:12px">${data.created_at || ''}</span>
                     </div>
-                    <strong>Пристрій:</strong> ${data.device_model || 'Не вказано'}<br>
-                    <h3 style="color:${st.color}; margin: 10px 0;">${st.text}</h3>
-                    <p style="font-size:13px; font-style:italic;">💬 ${st.msg}</p>
+                    <div style="margin-bottom:10px;">
+                        <span style="font-size:18px; color:${stColor}; font-weight:bold;">${stText}</span>
+                    </div>
+                    <div><b>Проблема:</b> ${data.problem_description}</div>
+                    ${commentHtml}
                 `;
-            } else {
-                resBox.innerHTML = `<span style="color:red">❌ Заявку не знайдено</span>`;
-            }
-        } catch (e) {
-            resBox.innerHTML = `Помилка з'єднання`;
-        }
+            } else { resBox.innerHTML = `<span style="color:red">❌ Заявку #${id} не знайдено</span>`; }
+        } catch (e) { resBox.innerHTML = `Помилка з'єднання`; }
     }
 </script>
 

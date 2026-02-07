@@ -1,49 +1,55 @@
 <?php
-// api_update_ticket.php
 require 'db.php';
 session_start();
 header('Content-Type: application/json');
 
 $input = json_decode(file_get_contents('php://input'), true);
-$id = $input['id'] ?? null;
-$action = $input['action'] ?? 'update_status'; // 'update_status' або 'assign_me'
-
-if (!$id || !isset($_SESSION['user_id'])) {
-    echo json_encode(['error' => 'Помилка доступу або даних']);
-    exit;
-}
+$id = $input['id'];
+$userId = $_SESSION['user_id'] ?? 0;
 
 try {
-    if ($action === 'assign_me') {
-        // ЛОГІКА ПРИЙНЯТТЯ ЗАЯВКИ
-        // 1. Перевіряємо, чи вона ще вільна
-        $check = $pdo->prepare("SELECT assigned_to FROM tickets WHERE id = ?");
-        $check->execute([$id]);
-        $ticket = $check->fetch();
+    $pdo->beginTransaction();
 
-        if ($ticket['assigned_to'] !== null) {
-            echo json_encode(['error' => 'Заявку вже забрали!']);
-            exit;
+    // Дістаємо старі дані
+    $oldStmt = $pdo->prepare("SELECT status FROM tickets WHERE id = ?");
+    $oldStmt->execute([$id]);
+    $oldData = $oldStmt->fetch(PDO::FETCH_ASSOC);
+    $oldStatus = $oldData['status'];
+
+    if (isset($input['action']) && $input['action'] === 'assign_me') {
+        // Взяття в роботу
+        $stmt = $pdo->prepare("UPDATE tickets SET assigned_to = ?, status = 'In_Progress', accepted_at = NOW() WHERE id = ?");
+        $stmt->execute([$userId, $id]);
+
+        logToDb($pdo, $id, $userId, 'Взяв у роботу', 'New', 'In_Progress', 'Прийняв заявку');
+    }
+    elseif (isset($input['status'])) {
+        // Зміна статусу
+        $newStatus = $input['status'];
+        $comment = $input['comment'] ?? '-';
+
+        $sql = "UPDATE tickets SET status = :st";
+        if ($newStatus == 'Done' || $newStatus == 'Not_Done') {
+            $sql .= ", completed_at = NOW()";
         }
+        $sql .= " WHERE id = :id";
 
-        // 2. Закріплюємо за поточним юзером
-        $sql = "UPDATE tickets SET assigned_to = :uid, status = 'In_Progress' WHERE id = :tid";
         $stmt = $pdo->prepare($sql);
-        $stmt->execute(['uid' => $_SESSION['user_id'], 'tid' => $id]);
+        $stmt->execute([':st' => $newStatus, ':id' => $id]);
 
-        echo json_encode(['message' => 'Заявку прийнято!']);
-
-    } else {
-        // ЛОГІКА ЗМІНИ СТАТУСУ (Як було раніше)
-        $status = $input['status'];
-        $sql = "UPDATE tickets SET status = :status WHERE id = :id";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute(['status' => $status, 'id' => $id]);
-
-        echo json_encode(['message' => 'Статус оновлено']);
+        logToDb($pdo, $id, $userId, 'Зміна статусу', $oldStatus, $newStatus, $comment);
     }
 
-} catch (PDOException $e) {
-    echo json_encode(['error' => 'SQL Error']);
+    $pdo->commit();
+    echo json_encode(['message' => 'Оновлено']);
+
+} catch (Exception $e) {
+    $pdo->rollBack();
+    echo json_encode(['error' => $e->getMessage()]);
+}
+
+function logToDb($pdo, $tid, $uid, $type, $old, $new, $com) {
+    $stmt = $pdo->prepare("INSERT INTO ticket_logs (ticket_id, user_id, action_type, old_value, new_value, comment) VALUES (?, ?, ?, ?, ?, ?)");
+    $stmt->execute([$tid, $uid, $type, $old, $new, $com]);
 }
 ?>

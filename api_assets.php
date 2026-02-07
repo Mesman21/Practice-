@@ -1,25 +1,38 @@
 <?php
-// Дозволяємо фронтенду звертатися до нас (CORS), якщо вони на іншому порті
-header("Access-Control-Allow-Origin: *");
-header("Content-Type: application/json; charset=UTF-8");
+require 'db.php';
+header('Content-Type: application/json');
 
-require_once 'db.php';
+// Отримуємо параметри фільтрації
+$building = $_GET['building'] ?? '';
+$room = $_GET['room'] ?? '';
 
 try {
-    // 1. Вибираємо техніку
-    $stmt = $pdo->query("
-        SELECT a.id, a.type, a.model, a.inventory_number, l.room 
-        FROM assets a 
-        LEFT JOIN locations l ON a.location_id = l.id
-    ");
-    $assets = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $sql = "SELECT a.*, l.building, l.room, 
+            d.processor, d.ram_size 
+            FROM assets a
+            LEFT JOIN locations l ON a.location_id = l.id
+            LEFT JOIN asset_details d ON a.id = d.asset_id
+            WHERE 1=1"; // Хак, щоб зручно додавати AND
 
-    // 2. Віддаємо чистий JSON
-    echo json_encode($assets);
+    $params = [];
+
+    if (!empty($building)) {
+        $sql .= " AND l.building LIKE :b";
+        $params[':b'] = "%$building%";
+    }
+    if (!empty($room)) {
+        $sql .= " AND l.room LIKE :r";
+        $params[':r'] = "%$room%";
+    }
+
+    $sql .= " ORDER BY l.building, l.room"; // Сортуємо по місцю
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute($params);
+
+    echo json_encode($stmt->fetchAll(PDO::FETCH_ASSOC));
 
 } catch (PDOException $e) {
-    // Якщо помилка — віддаємо її у JSON форматі
-    http_response_code(500);
-    echo json_encode(["error" => $e->getMessage()]);
+    echo json_encode(['error' => $e->getMessage()]);
 }
 ?>
